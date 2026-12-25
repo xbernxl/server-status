@@ -1,0 +1,12 @@
+services:
+  server-status:
+    build: .
+    container_name: server-status
+    restart: unless-stopped
+    environment:
+      PORT: "8000"
+      HOST_LABEL: "xbernxxl (Debian)"
+    ports:
+      - "8086:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro

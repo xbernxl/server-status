@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>xbernxl // Estado del Servidor</title>
+  <meta name="description" content="Panel de monitoreo en tiempo real para el servidor Debian, contenedores Docker y servicios públicos de xbernxl.site." />
+  <meta name="theme-color" content="#0b0d10" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" id="liveDot"></span>
+        <div>
+          <strong>xbernxl <span class="muted">//</span> Status</strong>
+          <small id="hostMeta">Cargando servidor...</small>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="sync-label" id="lastUpdated">—</span>
+        <button type="button" class="btn btn-ghost" id="autoToggle" aria-pressed="true">Auto 5s</button>
+        <button type="button" class="btn btn-primary" id="refreshBtn">Refrescar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main">
+    <!-- KPIs principales -->
+    <section class="kpi-grid" aria-label="Métricas del servidor">
+      <article class="card kpi-card">
+        <div class="kpi-head">
+          <span>CPU</span>
+          <span class="kpi-sub" id="cpuLoad">load —</span>
+        </div>
+        <div class="kpi-value" id="cpuPercent">—</div>
+        <div class="bar"><div class="bar-fill" id="cpuBar"></div></div>
+        <div class="kpi-foot" id="cpuCores">— núcleos</div>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="kpi-head">
+          <span>Memoria RAM</span>
+          <span class="kpi-sub" id="memPercentBadge">—</span>
+        </div>
+        <div class="kpi-value" id="memUsed">—</div>
+        <div class="bar"><div class="bar-fill" id="memBar"></div></div>
+        <div class="kpi-foot" id="memDetail">— de — MB</div>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="kpi-head">
+          <span>Disco</span>
+          <span class="kpi-sub" id="diskPercentBadge">—</span>
+        </div>
+        <div class="kpi-value" id="diskUsed">—</div>
+        <div class="bar"><div class="bar-fill" id="diskBar"></div></div>
+        <div class="kpi-foot" id="diskDetail">— libre</div>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="kpi-head">
+          <span>Tiempo activo</span>
+          <span class="pill pill-ok" id="overallState">Operativo</span>
+        </div>
+        <div class="kpi-value" id="uptimeText">—</div>
+        <div class="kpi-foot" id="dockerSummary">Docker: —</div>
+      </article>
+    </section>
+
+    <!-- Gráfica en vivo -->
+    <section class="card section-card">
+      <div class="section-head">
+        <div>
+          <h2>Histórico en vivo</h2>
+          <p>Últimas muestras de uso de CPU y memoria RAM en tiempo real.</p>
+        </div>
+        <div class="legend">
+          <span><i class="dot dot-indigo"></i>CPU</span>
+          <span><i class="dot dot-emerald"></i>RAM</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="metricsChart" width="960" height="210"></canvas>
+      </div>
+    </section>
+
+    <!-- Servicios públicos -->
+    <section class="section-block">
+      <div class="section-head">
+        <div>
+          <h2>Servicios públicos</h2>
+          <p>Verificación HTTPS y latencia de respuesta en vivo.</p>
+        </div>
+      </div>
+      <div class="services-grid" id="servicesGrid">
+        <!-- Renderizado desde app.js -->
+      </div>
+    </section>
+
+    <!-- Contenedores Docker -->
+    <section class="card section-card">
+      <div class="section-head">
+        <div>
+          <h2>Contenedores Docker</h2>
+          <p>Estado actual reportado por el daemon de Docker del servidor.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Contenedor</th>
+              <th>Imagen</th>
+              <th>Estado</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="dockerBody">
+            <tr><td colspan="4" class="empty-cell">Consultando contenedores...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <span>Monitoreo propio · xbernxl.site</span>
+    <a href="https://portafolio.xbernxl.site" target="_blank" rel="noopener noreferrer">Portafolio</a>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
