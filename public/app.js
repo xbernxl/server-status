@@ -191,6 +191,15 @@ async function fetchStatus(includeServices = true) {
       renderServices(data.services);
     }
 
+    const tgBadge = $('tgBadge');
+    if (tgBadge && data.alerts) {
+      tgBadge.textContent = data.alerts.enabled ? 'TG: ON' : 'TG: OFF';
+      tgBadge.className = `pill ${data.alerts.enabled ? 'pill-ok' : 'pill-muted'}`;
+      tgBadge.title = data.alerts.enabled
+        ? `Alertas por Telegram activas (umbral ${data.alerts.threshold_pct}%)`
+        : 'Configura TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en .env para activar alertas';
+    }
+
     const allOk = !includeServices || data.services.every((s) => s.online);
     const pill = $('overallState');
     pill.textContent = allOk ? 'Operativo' : 'Alerta';

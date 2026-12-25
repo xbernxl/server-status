@@ -6,6 +6,10 @@ services:
     environment:
       PORT: "8000"
       HOST_LABEL: "xbernxxl (Debian)"
+      ALERT_INTERVAL_SEC: "${ALERT_INTERVAL_SEC:-30}"
+      ALERT_THRESHOLD_PCT: "${ALERT_THRESHOLD_PCT:-90}"
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-}"
     ports:
       - "8086:8000"
     volumes:

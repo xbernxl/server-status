@@ -11,6 +11,7 @@ import os
 import platform
 import shutil
 import socket
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -28,7 +29,80 @@ SERVICES = [
     {"name": "Ruta Segura", "url": "https://ruta.xbernxl.site", "host": "Servidor Debian"},
 ]
 
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+ALERT_INTERVAL_SEC = max(15, int(os.environ.get("ALERT_INTERVAL_SEC", "30")))
+ALERT_THRESHOLD_PCT = float(os.environ.get("ALERT_THRESHOLD_PCT", "90"))
+RESOURCE_COOLDOWN_SEC = 1800  # 30 minutos entre alertas del mismo recurso
+
 _prev_cpu = None
+_alerts_enabled = bool(TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID)
+_svc_fail_counts = {}
+_svc_is_down = {}
+_resource_last_alert = {}
+
+
+def send_telegram(text):
+    if not _alerts_enabled:
+        return False
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    data = json.dumps({
+        "chat_id": TELEGRAM_CHAT_ID,
+        "text": text,
+        "disable_web_page_preview": True,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=6):
+            return True
+    except Exception:
+        return False
+
+
+def alert_monitor_loop():
+    """Hilo en segundo plano que envía alertas sin spam por caídas o recursos altos."""
+    if not _alerts_enabled:
+        return
+    host_label = os.environ.get("HOST_LABEL", socket.gethostname())
+    send_telegram(f"🟢 Monitoreo activo en {host_label}\nRevisando servicios y recursos cada {ALERT_INTERVAL_SEC}s.")
+
+    while True:
+        time.sleep(ALERT_INTERVAL_SEC)
+        now = time.time()
+
+        # 1. Revisar servicios HTTPS (requiere 2 fallos seguidos para evitar falsas alarmas)
+        for svc in SERVICES:
+            res = check_service(svc)
+            name = svc["name"]
+            if res["online"]:
+                _svc_fail_counts[name] = 0
+                if _svc_is_down.get(name):
+                    _svc_is_down[name] = False
+                    send_telegram(f"🟢 RECUPERADO: {name}\n{svc['url']}\nRespuesta: HTTP {res['status']} ({res['latency_ms']} ms)")
+            else:
+                fails = _svc_fail_counts.get(name, 0) + 1
+                _svc_fail_counts[name] = fails
+                if fails >= 2 and not _svc_is_down.get(name):
+                    _svc_is_down[name] = True
+                    code = f"HTTP {res['status']}" if res["status"] else "Sin respuesta"
+                    send_telegram(f"🔴 ALERTA: {name} está CAÍDO\n{svc['url']}\nDetalle: {code}")
+
+        # 2. Revisar CPU, RAM y disco con cooldown de 30 min
+        checks = [
+            ("CPU", read_cpu_percent(), max(92.0, ALERT_THRESHOLD_PCT)),
+            ("RAM", read_memory()["percent"], ALERT_THRESHOLD_PCT),
+            ("Disco", read_disk()["percent"], ALERT_THRESHOLD_PCT),
+        ]
+        for label, value, limit in checks:
+            last_ts = _resource_last_alert.get(label, 0)
+            if value >= limit and (now - last_ts) >= RESOURCE_COOLDOWN_SEC:
+                _resource_last_alert[label] = now
+                send_telegram(f"⚠️ ALERTA DE RECURSO en {host_label}\n{label}: {value:.1f}% (umbral {limit:.0f}%)")
 
 
 def read_cpu_percent():
@@ -222,6 +296,7 @@ def build_status_payload(include_services=True):
         "disk": read_disk(),
         "uptime": read_uptime(),
         "docker": read_docker_containers(),
+        "alerts": {"enabled": _alerts_enabled, "threshold_pct": ALERT_THRESHOLD_PCT},
         "services": [check_service(s) for s in SERVICES] if include_services else [],
     }
 
@@ -269,5 +344,11 @@ class StatusHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if _alerts_enabled:
+        t = threading.Thread(target=alert_monitor_loop, daemon=True)
+        t.start()
+        print("Alertas por Telegram: ACTIVADAS")
+    else:
+        print("Alertas por Telegram: DESACTIVADAS (faltan TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID)")
     print(f"server-status escuchando en http://0.0.0.0:{PORT}")
     ThreadingHTTPServer(("0.0.0.0", PORT), StatusHandler).serve_forever()
