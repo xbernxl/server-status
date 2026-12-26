@@ -27,6 +27,7 @@ SERVICES = [
     {"name": "Portafolio", "url": "https://portafolio.xbernxl.site", "host": "Cloudflare Pages"},
     {"name": "Motel Map", "url": "https://motel.xbernxl.site", "host": "Servidor Debian"},
     {"name": "Ruta Segura", "url": "https://ruta.xbernxl.site", "host": "Servidor Debian"},
+    {"name": "Jobs Radar", "url": "https://jobs.xbernxl.site", "host": "Servidor Debian"},
 ]
 
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
