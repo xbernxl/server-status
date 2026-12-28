@@ -92,6 +92,72 @@
       </div>
     </section>
 
+    <!-- Red y detección de ataques -->
+    <section class="card section-card" aria-label="Red y detección de ataques">
+      <div class="section-head">
+        <div>
+          <h2>Red y Detección de Ataques</h2>
+          <p id="netScopeMeta">Tráfico del host, estados TCP y alertas tempranas de DoS/DDoS.</p>
+        </div>
+        <span class="pill pill-ok" id="securityBadge">Tráfico normal</span>
+      </div>
+
+      <div class="alert-banner hidden" id="securityBanner" role="alert"></div>
+
+      <div class="net-grid">
+        <div class="net-stat">
+          <div class="net-stat-head">
+            <span>Tráfico RX / TX</span>
+            <span class="kpi-sub" id="netPps">0 pps</span>
+          </div>
+          <div class="net-stat-value" id="netRxTx">0.00 / 0.00 Mbps</div>
+          <div class="kpi-foot" id="netLoopback">Túnel / lo: 0.00 Mbps</div>
+        </div>
+
+        <div class="net-stat">
+          <div class="net-stat-head">
+            <span>Conexiones TCP</span>
+            <span class="kpi-sub" id="tcpStates">EST 0 · TW 0</span>
+          </div>
+          <div class="net-stat-value" id="tcpTotal">0</div>
+          <div class="kpi-foot" id="tcpLoopback">Local / túnel: 0</div>
+        </div>
+
+        <div class="net-stat">
+          <div class="net-stat-head">
+            <span>SYN_RECV</span>
+            <span class="kpi-sub" id="tcpSynLimit">umbral 40</span>
+          </div>
+          <div class="net-stat-value" id="tcpSynRecv">0</div>
+          <div class="kpi-foot" id="tcpUniqueIps">0 IPs externas</div>
+        </div>
+
+        <div class="net-stat">
+          <div class="net-stat-head">
+            <span>HTTP al panel</span>
+            <span class="kpi-sub" id="httpRpm">0 req/min</span>
+          </div>
+          <div class="net-stat-value" id="httpRps">0.0 req/s</div>
+          <div class="kpi-foot" id="httpUniqueIps">0 IPs en 60s</div>
+        </div>
+      </div>
+
+      <div class="net-details">
+        <div class="net-detail-box">
+          <h3>Puertos de apps activos</h3>
+          <div class="chip-list" id="topPortsList">
+            <span class="muted-inline">Sin actividad registrada</span>
+          </div>
+        </div>
+        <div class="net-detail-box">
+          <h3>Top IPs remotas (TCP)</h3>
+          <div class="chip-list" id="topIpsList">
+            <span class="muted-inline">Sin conexiones externas directas</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Servicios públicos -->
     <section class="section-block">
       <div class="section-head">

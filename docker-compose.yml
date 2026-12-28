@@ -3,14 +3,22 @@ services:
     build: .
     container_name: server-status
     restart: unless-stopped
+    network_mode: host
     environment:
-      PORT: "8000"
+      PORT: "${PORT:-8086}"
       HOST_LABEL: "xbernxxl (Debian)"
       ALERT_INTERVAL_SEC: "${ALERT_INTERVAL_SEC:-30}"
       ALERT_THRESHOLD_PCT: "${ALERT_THRESHOLD_PCT:-90}"
+      ALERT_SYN_RECV: "${ALERT_SYN_RECV:-40}"
+      ALERT_CONNS_TOTAL: "${ALERT_CONNS_TOTAL:-300}"
+      ALERT_CONNS_PER_IP: "${ALERT_CONNS_PER_IP:-60}"
+      ALERT_NET_RX_MBPS: "${ALERT_NET_RX_MBPS:-40}"
+      ALERT_NET_RX_PPS: "${ALERT_NET_RX_PPS:-5000}"
+      ALERT_LATENCY_MS: "${ALERT_LATENCY_MS:-2000}"
+      ALERT_HTTP_RPS: "${ALERT_HTTP_RPS:-25}"
+      SECURITY_COOLDOWN_SEC: "${SECURITY_COOLDOWN_SEC:-300}"
+      MASK_PUBLIC_IPS: "${MASK_PUBLIC_IPS:-true}"
       TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
       TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-}"
-    ports:
-      - "8086:8000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro

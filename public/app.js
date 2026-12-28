@@ -154,6 +154,86 @@ function drawChart() {
   drawSeries(cpuHistory, '#6366f1', 'rgba(99, 102, 241, 0.12)');
 }
 
+function renderSecurity(network, tcp, httpTraffic, security) {
+  const badge = $('securityBadge');
+  const banner = $('securityBanner');
+  if (!badge) return;
+
+  const level = security?.level || 'normal';
+  const label = security?.label || 'Tráfico normal';
+  badge.textContent = label;
+  badge.className = `pill ${
+    level === 'attack' ? 'pill-err' : level === 'elevated' ? 'pill-warn' : 'pill-ok'
+  }`;
+
+  const signals = security?.signals || [];
+  if (banner) {
+    if (signals.length > 0) {
+      banner.classList.remove('hidden', 'is-warn', 'is-crit');
+      banner.classList.add(level === 'attack' ? 'is-crit' : 'is-warn');
+      banner.innerHTML = signals
+        .map((s) => `<div><strong>${escapeHtml(s.title)}:</strong> ${escapeHtml(s.detail)}</div>`)
+        .join('');
+    } else {
+      banner.classList.add('hidden');
+      banner.innerHTML = '';
+    }
+  }
+
+  const scopeMeta = $('netScopeMeta');
+  if (scopeMeta && network) {
+    const ifaces = (network.interfaces || []).join(', ') || 'red local';
+    scopeMeta.textContent = network.host_network
+      ? `Vista del host (${ifaces}) · estados TCP y alertas tempranas de DoS/DDoS.`
+      : `Vista del contenedor (${ifaces}) · usa network_mode: host para ver el tráfico completo del servidor.`;
+  }
+
+  const ext = network?.external || {};
+  const lo = network?.loopback || {};
+  $('netRxTx').textContent = `${Number(ext.rx_mbps || 0).toFixed(2)} / ${Number(ext.tx_mbps || 0).toFixed(2)} Mbps`;
+  const dropsText = ext.rx_drops_sec > 0 ? ` · ${ext.rx_drops_sec} drops/s` : '';
+  $('netPps').textContent = `${ext.rx_pps || 0} pps${dropsText}`;
+  $('netLoopback').textContent = `Túnel / lo: ${Number(lo.rx_mbps || 0).toFixed(2)} Mbps (${lo.rx_pps || 0} pps)`;
+
+  const synRecv = tcp?.syn_recv || 0;
+  const synLimit = security?.thresholds?.syn_recv || 40;
+  const synEl = $('tcpSynRecv');
+  synEl.textContent = String(synRecv);
+  synEl.classList.remove('is-warn', 'is-crit');
+  if (synRecv >= synLimit) synEl.classList.add('is-crit');
+  else if (synRecv >= synLimit * 0.5) synEl.classList.add('is-warn');
+
+  $('tcpSynLimit').textContent = `umbral ${synLimit}`;
+  $('tcpTotal').textContent = String(tcp?.active_total || 0);
+  $('tcpStates').textContent = `EST ${tcp?.established || 0} · TW ${tcp?.time_wait || 0}`;
+  $('tcpLoopback').textContent = `Local / túnel: ${tcp?.loopback_conns || 0} · CW ${tcp?.close_wait || 0}`;
+  $('tcpUniqueIps').textContent = `${tcp?.unique_remote_ips || 0} IPs externas`;
+
+  $('httpRps').textContent = `${Number(httpTraffic?.rps_10s || 0).toFixed(1)} req/s`;
+  $('httpRpm').textContent = `${httpTraffic?.rpm_60s || 0} req/min`;
+  $('httpUniqueIps').textContent = `${httpTraffic?.unique_ips_60s || 0} IPs en 60s`;
+
+  const portsBox = $('topPortsList');
+  const topPorts = tcp?.top_ports || [];
+  if (topPorts.length === 0) {
+    portsBox.innerHTML = '<span class="muted-inline">Sin actividad activa en puertos de apps</span>';
+  } else {
+    portsBox.innerHTML = topPorts
+      .map((p) => `<span class="chip">${escapeHtml(p.port)} · ${escapeHtml(p.name)} <strong>${p.count}</strong></span>`)
+      .join('');
+  }
+
+  const ipsBox = $('topIpsList');
+  const topIps = tcp?.top_ips || [];
+  if (topIps.length === 0) {
+    ipsBox.innerHTML = '<span class="muted-inline">Tráfico vía Cloudflare Tunnel / sin IPs externas directas</span>';
+  } else {
+    ipsBox.innerHTML = topIps
+      .map((item) => `<span class="chip">${escapeHtml(item.ip)} <strong>${item.count}</strong></span>`)
+      .join('');
+  }
+}
+
 async function fetchStatus(includeServices = true) {
   const dot = $('liveDot');
   try {
@@ -186,6 +266,7 @@ async function fetchStatus(includeServices = true) {
     if (memHistory.length > MAX_POINTS) memHistory.shift();
     drawChart();
 
+    renderSecurity(data.network, data.tcp, data.http_traffic, data.security);
     renderDocker(data.docker);
     if (includeServices && data.services?.length) {
       renderServices(data.services);
@@ -201,9 +282,21 @@ async function fetchStatus(includeServices = true) {
     }
 
     const allOk = !includeServices || data.services.every((s) => s.online);
+    const secLevel = data.security?.level || 'normal';
     const pill = $('overallState');
-    pill.textContent = allOk ? 'Operativo' : 'Alerta';
-    pill.className = `pill ${allOk ? 'pill-ok' : 'pill-err'}`;
+    if (secLevel === 'attack') {
+      pill.textContent = 'Posible ataque';
+      pill.className = 'pill pill-err';
+    } else if (!allOk) {
+      pill.textContent = 'Alerta';
+      pill.className = 'pill pill-err';
+    } else if (secLevel === 'elevated') {
+      pill.textContent = 'Tráfico alto';
+      pill.className = 'pill pill-warn';
+    } else {
+      pill.textContent = 'Operativo';
+      pill.className = 'pill pill-ok';
+    }
 
     const now = new Date();
     $('lastUpdated').textContent = now.toLocaleTimeString('es-CO', {
